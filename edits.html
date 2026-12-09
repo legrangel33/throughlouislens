@@ -221,6 +221,13 @@
     <p data-reveal style="margin:40px auto 0;max-width:560px;font-family:'SF Mono',ui-monospace,Menlo,monospace;font-size:13px;line-height:1.8;letter-spacing:.14em;text-transform:uppercase;color:#A3A3A3;">Just another yachtie with a passion for photography, videography and editing.</p>
   </section>
 
+  <!-- ====== OCEAN AIR MEDIA SHOW REEL (clip with spot: "showreel" in the list) ====== -->
+  <section style="padding:120px 40px 160px;background:#000;color:#F5F0E8;text-align:center;border-top:1px solid #262626;">
+    <h2 data-reveal style="margin:0 auto;max-width:1100px;font-weight:800;font-size:clamp(40px,6vw,96px);line-height:.95;letter-spacing:-.035em;">Ocean Air Media Show Reel<span style="color:#1B4FD8;">.</span></h2>
+    <p data-reveal style="margin:32px auto 48px;max-width:600px;font-family:'SF Mono',ui-monospace,Menlo,monospace;font-size:16px;line-height:1.7;letter-spacing:.02em;text-transform:uppercase;color:#A3A3A3;">Cut from the footage Ocean Air Media shared.</p>
+    <div class="ed-feature" data-edits-showreel></div>
+  </section>
+
   <!-- ====== FOOTER ====== -->
   <footer style="background:#000;color:#F5F0E8;padding:80px 40px 40px;border-top:1px solid #262626;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text',system-ui,sans-serif;">
     <svg viewBox="0 0 1000 150" width="100%" preserveAspectRatio="xMidYMid meet" style="display:block;overflow:visible;" aria-label="throughlouislens">
@@ -245,6 +252,7 @@
    They stack top to bottom in this order. shot: a Final Cut Pro timeline
    screenshot shown beside the clip (tap to view it full size). Leave it out for none.
    heading: shows a section headline above that clip (e.g. "More projects").
+   spot: "showreel" puts a clip in the Ocean Air Media Show Reel section at the bottom.
    spot: "feature" puts a clip in the "Need a clipper?" section instead of the grid (its timeline still joins the timelines box).
    Use it for the edit made from the person's own media.
    ===================================================================== */
@@ -340,6 +348,17 @@ const CLIPS = [
     src:      "uploads/edits/santa-baby.mp4",
     poster:   "uploads/edits/santa-baby.jpg",
     shot:     "uploads/edits/santa-baby-timeline.webp"
+  },
+  {
+    spot:     "showreel",
+    title:    "M/Y Predator × OA",
+    ratio:    "16:9",
+    format:   "16:9 · Show reel",
+    gear:     "Ocean Air Media footage · Final Cut Pro",
+    duration: "0:50",
+    src:      "uploads/edits/predator-showreel.mp4",
+    poster:   "uploads/edits/predator-showreel.jpg",
+    shot:     "uploads/edits/predator-showreel-timeline.webp"
   }
 ];
 /* ===================================================================== */
@@ -349,6 +368,7 @@ class Component extends DCLogic {
     const root = this.dcRoot || document;
     const grid = root.querySelector('[data-edits-grid]');
     const feature = root.querySelector('[data-edits-feature]');
+    const showreel = root.querySelector('[data-edits-showreel]');
     const RATIO_CLASS = { "16:9": "r169", "4:3": "r43", "4:5": "r45", "9:16": "r916" };
     const RATIO_W = { "16:9": 177.78, "4:3": 133.33, "4:5": 80, "9:16": 56.25 };
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -393,12 +413,15 @@ class Component extends DCLogic {
           // Feature stands on its own; its timeline joins the timelines box
           if (feature) feature.appendChild(item);
         }
+        if (clip.spot === 'showreel') {
+          if (showreel) showreel.appendChild(item);
+        }
       });
 
       // ---- Grid clips into groups. A clip with a heading starts a new group. ----
       const groups = [];
       CLIPS.forEach((clip, i) => {
-        if (clip.spot === 'feature') return;
+        if (clip.spot === 'feature' || clip.spot === 'showreel') return;
         if (!groups.length || clip.heading) groups.push({ heading: clip.heading, clips: [] });
         groups[groups.length - 1].clips.push(clip);
       });
@@ -458,7 +481,9 @@ class Component extends DCLogic {
     function buildStack() {
       // The edit made from their footage leads the stack, then the rest in list order
       const all = CLIPS.map((c, i) => ({ c, i })).filter(x => x.c.shot);
-      const list = all.filter(x => x.c.spot === 'feature').concat(all.filter(x => x.c.spot !== 'feature'));
+      const list = all.filter(x => x.c.spot === 'feature')
+        .concat(all.filter(x => x.c.spot === 'showreel'))
+        .concat(all.filter(x => !x.c.spot));
       const n = list.length;
       const pad = v => String(v).padStart(2, '0');
       const d = document.createElement('div');
@@ -505,7 +530,11 @@ class Component extends DCLogic {
     const leadTile = grid && grid.querySelector('.ed-bento .ed-item .ed-tile');
     if (feature && leadTile && !feature._sized) {
       feature._sized = true;
-      const fit = () => { feature.style.maxWidth = leadTile.parentElement.getBoundingClientRect().width + 'px'; };
+      const fit = () => {
+        const w = leadTile.parentElement.getBoundingClientRect().width + 'px';
+        feature.style.maxWidth = w;
+        if (showreel) showreel.style.maxWidth = w;
+      };
       fit();
       window.addEventListener('resize', fit);
     }
